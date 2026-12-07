@@ -296,6 +296,7 @@ func newHandler(cfg config.Config, logger *slog.Logger, cluster *kube.Cluster, d
 		Limiter:  &auth.RateLimiter{Now: time.Now},
 		Status:   loop.Status,
 		Audience: loop.Audience,
+		SendTest: loop.SendTest,
 		Now:      time.Now,
 		Logger:   logger,
 		Location: cfg.Location,

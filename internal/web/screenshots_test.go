@@ -177,7 +177,7 @@ func screenshotStatus() engine.Status {
 	status := engine.Status{
 		LastRun: testNow.Add(-12 * time.Second),
 		Targets: []engine.TargetStatus{
-			{Name: "mail", Description: "mail (smtp.example.com)", LastSentAt: testNow.Add(-2 * time.Hour)},
+			{Name: "mail", Description: "mail (smtp.example.com)", LastSentAt: testNow.Add(-2 * time.Hour), LastTestAt: testNow.Add(-3 * time.Minute)},
 			{Name: "ntfy", Description: "ntfy (ntfy.sh)", LastSentAt: testNow.Add(-2 * time.Hour)},
 		},
 	}

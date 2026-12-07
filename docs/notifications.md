@@ -22,6 +22,16 @@ While a target is off, it gets nothing: no first message, no reminder and no "re
 
 If you press **Switch off** while a target is waiting to be switched on, it stays off. A target you remove from the configuration forgets that it was off; if you add it back, it counts as new and is on.
 
+## Sending a test message
+
+On the status page, every target has a **Send test** button. It sends a test message to this one target at once, so you can check a token, a chat ID or a webhook URL right after you set it up, without waiting for a real problem. It also works for a target that is switched off, so you can check it before you switch it on again.
+
+The test is one made-up warning, sent in the target's normal format and with your [message templates](message-templates.md), so it tries them too. Its reason is `TestMessage` and its text says that nothing is broken. The webhook receives it as an ordinary alert with `"check": "test-message"`, so a receiver that acts on alerts can leave it out. The minimum severity and the targets annotation do not apply to it.
+
+Below the button the status page shows the result of the last test: sent, or the error (without secrets). The page also says when the test went out with the built-in template because one of your templates failed. A test changes nothing about real messages. It does not count as **Last sent**, and it neither sets nor clears **Last error**, so a real message that is still owed stays owed. "Sent" means the service accepted the message. A mail can still end up in spam, so check that it arrived.
+
+The result is kept until the next restart.
+
 ## Secrets and network
 
 Tokens and webhook URLs are secrets: whoever has one can post to your channel. The Helm chart keeps them in its Secret (or reads them from `existingSecret`), never as plain values in the Deployment. They never show up in the log, in error messages or on the status page. The status page only shows the name of the target, such as `slack`, `webhook`, `ntfy` or `telegram (chat -1001234567890)`.

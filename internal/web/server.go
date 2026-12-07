@@ -47,6 +47,9 @@ type Server struct {
 	// whether that is all of them (see engine.Engine.Audience). It may be nil;
 	// then the pages say nothing about it.
 	Audience func(store.Record) (targets []string, all bool)
+	// SendTest sends a test message to one notification target at once (see
+	// engine.Engine.SendTest); its result shows in Status.
+	SendTest func(ctx context.Context, name string) error
 
 	Now    func() time.Time
 	Logger *slog.Logger
@@ -111,6 +114,7 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.Handle("POST /problems/{id}/unacknowledge", action(s.unacknowledge))
 	mux.Handle("POST /targets/{name}/mute", action(s.muteTarget))
 	mux.Handle("POST /targets/{name}/unmute", action(s.unmuteTarget))
+	mux.Handle("POST /targets/{name}/test", action(s.testTarget))
 	mux.Handle("POST /downtimes", action(s.createDowntime))
 	mux.Handle("POST /downtimes/{id}/end", action(s.endDowntime))
 

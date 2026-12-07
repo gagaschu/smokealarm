@@ -136,8 +136,14 @@ type targetView struct {
 	// template stays simple. A target that is off has MutedSince set.
 	MuteURL    string
 	UnmuteURL  string
+	TestURL    string
 	MutedSince string
 	Unmuting   bool // switch-on requested, the engine has not finished it yet
+
+	// The result of the last test message, kept apart from real messages.
+	LastTestAt            string // empty if no test since the start
+	LastTestError         string
+	LastTestTemplateError string
 }
 
 type checkView struct {
@@ -504,6 +510,7 @@ func targetViews(targets []engine.TargetStatus, mutes map[string]store.TargetMut
 		view := targetView{
 			MuteURL:         "/targets/" + escaped + "/mute",
 			UnmuteURL:       "/targets/" + escaped + "/unmute",
+			TestURL:         "/targets/" + escaped + "/test",
 			Description:     t.Description,
 			CriticalOnly:    t.CriticalOnly,
 			LastSentAt:      formatOptionalTime(t.LastSentAt, loc),
@@ -512,6 +519,10 @@ func targetViews(targets []engine.TargetStatus, mutes map[string]store.TargetMut
 			Templates:       t.Templates,
 			TemplateError:   t.TemplateError,
 			TemplateErrorAt: formatOptionalTime(t.TemplateErrorAt, loc),
+
+			LastTestAt:            formatOptionalTime(t.LastTestAt, loc),
+			LastTestError:         t.LastTestError,
+			LastTestTemplateError: t.LastTestTemplateError,
 		}
 		if m, off := mutes[t.Name]; off {
 			view.MutedSince = m.MutedAt.In(loc).Format(timeFormat)

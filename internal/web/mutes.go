@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gagaschu/smokealarm/internal/engine"
 )
@@ -88,6 +89,31 @@ func (s *Server) unmuteTarget(w http.ResponseWriter, r *http.Request) {
 	}
 	if changed {
 		s.Logger.Info("switching notification target on requested", "target", target.Description)
+	}
+	http.Redirect(w, r, "/status", http.StatusSeeOther)
+}
+
+// testTimeout limits how long the test button waits for the target. It is
+// shorter than the WriteTimeout of the HTTP server (see main), so the browser
+// still gets the redirect when a target does not answer. Mail and the HTTP
+// targets have their own, similar limits.
+const testTimeout = 25 * time.Second
+
+// testTarget sends a test message to one target at once, also to a target
+// that is switched off, so it can be checked before it is switched on again.
+// The result is shown on the status page, so a failure is not an error of
+// this request: it redirects there in every case.
+func (s *Server) testTarget(w http.ResponseWriter, r *http.Request) {
+	target, ok := s.findTarget(r.PathValue("name"))
+	if !ok || s.SendTest == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), testTimeout)
+	defer cancel()
+	if err := s.SendTest(ctx, target.Name); err != nil {
+		// The engine logs no failure, because it returns it.
+		s.Logger.Warn("test message failed", "target", target.Description, "error", err)
 	}
 	http.Redirect(w, r, "/status", http.StatusSeeOther)
 }
