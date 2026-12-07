@@ -32,6 +32,15 @@ type TargetStatus struct {
 	// template, because a user template failed. Empty if it did not.
 	TemplateError   string
 	TemplateErrorAt time.Time // zero if there is no template error
+	// LastTestAt is when the last test message was sent from the status page,
+	// zero if none since the start. A test has its own result, so it never
+	// hides or clears the error of a real message.
+	LastTestAt time.Time
+	// LastTestError says that the last test message was not delivered.
+	LastTestError string
+	// LastTestTemplateError says that the last test message went out with the
+	// built-in template, because a user template failed.
+	LastTestTemplateError string
 }
 
 // Status is what the engine reports about itself, for the status page.
