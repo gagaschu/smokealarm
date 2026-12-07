@@ -41,6 +41,9 @@ type TargetStatus struct {
 	// LastTestTemplateError says that the last test message went out with the
 	// built-in template, because a user template failed.
 	LastTestTemplateError string
+	// TestRunning says that a test message is being sent right now; another
+	// one is not sent until it is done.
+	TestRunning bool
 }
 
 // Status is what the engine reports about itself, for the status page.
@@ -66,6 +69,7 @@ func (e *Engine) Status() Status {
 		target.Description = n.Description()
 		target.CriticalOnly = e.MinSeverity[n.Name()] == checks.Critical
 		target.Templates = e.TemplateFiles[n.Name()]
+		target.TestRunning = e.testing[n.Name()]
 		s.Targets = append(s.Targets, target)
 	}
 	return s

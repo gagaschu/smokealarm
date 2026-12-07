@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format is based on
 - `SMOKEALARM_KUBE_CONTEXT`: the context of the kubeconfig to watch. The start log names the context and the API server.
 - Helm: `externalAccess.enabled` installs only the access for an instance outside the cluster (ServiceAccount, the read-only ClusterRole, a token Secret) and prints how to build the kubeconfig. Example `external-access.yaml`.
 - Helm: `kubeconfig.existingSecret` (with `kubeconfig.key` and `kubeconfig.context`) runs smokealarm against another cluster. No ClusterRole is created in the cluster it runs in. Example `watch-other-cluster.yaml`.
-- Status page: a **Send test** button per notification target sends a test message at once, also to a target that is switched off, and shows whether it worked. It uses the target's message templates and does not change what real alarms were reported. The webhook can tell it apart by `"check": "test-message"`. See docs/notifications.md.
+- Status page: a **Send test** button per notification target sends a test message at once, also to a target that is switched off, and shows whether it worked. The test is a critical problem, so it arrives as loudly as a real alarm (ntfy: priority urgent). One test per target at a time. It uses the target's message templates and does not change what real alarms were reported. The webhook can tell it apart by `"check": "test-message"`. See docs/notifications.md.
 
 ### Changed
 

@@ -271,6 +271,7 @@ button, .button {
 button:hover, .button:hover { background: var(--surface-muted); border-color: var(--muted); text-decoration: none; }
 button:active, .button:active { transform: translateY(1px); }
 button .icon, .button .icon { color: var(--muted); }
+button:disabled, button:disabled:hover, button:disabled:active { opacity: 0.55; cursor: not-allowed; background: var(--surface); border-color: var(--border-strong); transform: none; }
 
 /* The main action of a card or form. */
 .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }

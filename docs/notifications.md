@@ -26,7 +26,9 @@ If you press **Switch off** while a target is waiting to be switched on, it stay
 
 On the status page, every target has a **Send test** button. It sends a test message to this one target at once, so you can check a token, a chat ID or a webhook URL right after you set it up, without waiting for a real problem. It also works for a target that is switched off, so you can check it before you switch it on again.
 
-The test is one made-up warning, sent in the target's normal format and with your [message templates](message-templates.md), so it tries them too. Its reason is `TestMessage` and its text says that nothing is broken. The webhook receives it as an ordinary alert with `"check": "test-message"`, so a receiver that acts on alerts can leave it out. The minimum severity and the targets annotation do not apply to it.
+The test is one made-up critical problem, sent in the target's normal format and with your [message templates](message-templates.md), so it tries them too. Its reason is `TestMessage` and its text says that nothing is broken. The webhook receives it as an ordinary alert with `"check": "test-message"`, so a receiver that acts on alerts can leave it out. It is critical so that it arrives the way a real alarm does: ntfy, for example, sends it with priority **urgent**, and only that gets a loud push on most phones. The minimum severity and the targets annotation do not apply to it.
+
+Only one test per target is sent at a time. While it is on its way, the button is greyed out and the page says that the test is being sent; a second click sends nothing.
 
 Below the button the status page shows the result of the last test: sent, or the error (without secrets). The page also says when the test went out with the built-in template because one of your templates failed. A test changes nothing about real messages. It does not count as **Last sent**, and it neither sets nor clears **Last error**, so a real message that is still owed stays owed. "Sent" means the service accepted the message. A mail can still end up in spam, so check that it arrived.
 

@@ -3,12 +3,15 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gagaschu/smokealarm/internal/engine"
 )
 
 // testMessageEnv is muteEnv with a fake SendTest that records the targets it
@@ -133,6 +136,36 @@ func TestStatusPageShowsTestResults(t *testing.T) {
 	body = e.do(http.MethodGet, "/status", nil, cookie).Body.String()
 	if !strings.Contains(body, "Built-in template used: template chat.tmpl failed") {
 		t.Error("status page does not say that the test used the built-in template")
+	}
+}
+
+func TestSendTestMessageWhileOneIsRunning(t *testing.T) {
+	e, cookie, asked, sendErr := testMessageEnv(t)
+	*sendErr = fmt.Errorf("send: %w", engine.ErrTestRunning)
+
+	rec := e.do(http.MethodPost, "/targets/mail/test", nil, cookie)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/status" {
+		t.Errorf("status %d, location %q, want the redirect to the status page", rec.Code, rec.Header().Get("Location"))
+	}
+	if len(*asked) != 1 {
+		t.Errorf("SendTest was asked %d times, want 1", len(*asked))
+	}
+}
+
+func TestStatusPageShowsARunningTest(t *testing.T) {
+	e, cookie := muteEnv(t)
+	e.status.Targets[0].TestRunning = true
+	e.status.Targets[0].LastTestAt = testNow.Add(-time.Hour)
+
+	body := e.do(http.MethodGet, "/status", nil, cookie).Body.String()
+	if !strings.Contains(body, "Test message is being sent") {
+		t.Error("status page does not say that a test is running")
+	}
+	if strings.Count(body, `type="submit" disabled>`) != 1 {
+		t.Error("the Send test button of the running test is not disabled, or another one is")
+	}
+	if strings.Contains(body, "Last test sent") {
+		t.Error("status page shows the old result while a test is running")
 	}
 }
 

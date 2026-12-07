@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -38,7 +39,7 @@ func TestSendTestReachesOnlyTheChosenTarget(t *testing.T) {
 		t.Fatalf("test message = %d new, %d reminders, %d resolved, want 1, 0, 0", len(n.New), len(n.Reminders), len(n.Resolved))
 	}
 	alert := n.New[0]
-	if alert.Check != TestCheck || alert.Reason != "TestMessage" || !strings.Contains(alert.Message, "Nothing is broken") {
+	if alert.Check != TestCheck || alert.Reason != "TestMessage" || alert.Severity != checks.Critical || !strings.Contains(alert.Message, "Nothing is broken") {
 		t.Errorf("test alert = %+v", alert.Finding)
 	}
 	if !alert.Since.Equal(h.now) {
@@ -148,5 +149,47 @@ func TestSendTestToAnUnknownTarget(t *testing.T) {
 	}
 	if h.notifier.attempts != 0 {
 		t.Error("something was sent")
+	}
+}
+
+func TestSendTestOneAtATimePerTarget(t *testing.T) {
+	h, second := twoTargets(t)
+	var during, other error
+	var running bool
+	second.onSend = func() {
+		second.onSend = nil
+		running = h.targetStatus("second").TestRunning
+		during = h.engine.SendTest(context.Background(), "second")
+		other = h.engine.SendTest(context.Background(), "fake")
+	}
+
+	if err := h.engine.SendTest(context.Background(), "second"); err != nil {
+		t.Fatalf("SendTest: %v", err)
+	}
+	if !running {
+		t.Error("the status does not say that the test is running")
+	}
+	if !errors.Is(during, ErrTestRunning) {
+		t.Errorf("second test while the first runs = %v, want ErrTestRunning", during)
+	}
+	if other != nil {
+		t.Errorf("a test to another target was held back: %v", other)
+	}
+	if second.attempts != 1 || len(h.notifier.sent) != 1 {
+		t.Errorf("sent %d to second and %d to fake, want 1 each", second.attempts, len(h.notifier.sent))
+	}
+	status := h.targetStatus("second")
+	if status.TestRunning || status.LastTestError != "" || !status.LastTestAt.Equal(h.now) {
+		t.Errorf("after the test: %+v", status)
+	}
+
+	// Once it is done, the next test goes out again, also after a failure.
+	second.fail = true
+	if err := h.engine.SendTest(context.Background(), "second"); err == nil || errors.Is(err, ErrTestRunning) {
+		t.Fatalf("SendTest = %v, want the send error", err)
+	}
+	second.fail = false
+	if err := h.engine.SendTest(context.Background(), "second"); err != nil {
+		t.Fatalf("SendTest after a failed test: %v", err)
 	}
 }

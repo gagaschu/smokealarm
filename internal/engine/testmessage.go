@@ -14,19 +14,24 @@ import (
 // webhook receiver can use it to tell a test from a real alarm.
 const TestCheck = "test-message"
 
+// ErrTestRunning says that a test message to the target is still being sent,
+// so no second one was sent.
+var ErrTestRunning = errors.New("a test message to this target is still being sent")
+
 // testMessageText says in every format that nothing is broken.
 const testMessageText = "Test message from the status page of smokealarm. Nothing is broken; no action needed."
 
 // TestNotification is the message of the "Send test" button: one made-up
 // problem, sent through the target's normal format, so the user's message
-// templates are tried too.
+// templates are tried too. It is critical, so that it gets through like a
+// real alarm: ntfy, for example, pushes only critical problems loudly.
 func (e *Engine) TestNotification(now time.Time) notify.Notification {
 	return notify.Notification{
 		New: []notify.Alert{{
 			Finding: checks.Finding{
 				Key:      TestCheck,
 				Check:    TestCheck,
-				Severity: checks.Warning,
+				Severity: checks.Critical,
 				Object:   checks.ObjectRef{Kind: "Test", Name: "smokealarm"},
 				Reason:   "TestMessage",
 				Message:  testMessageText,
@@ -43,17 +48,24 @@ func (e *Engine) TestNotification(now time.Time) notify.Notification {
 // muting nor routing applies. It changes nothing that real messages rely on
 // (the markers in the database, the last success and the last error), so a
 // test can neither hide nor repeat a real message. Its result is kept on its
-// own for the status page.
+// own for the status page. While a test to the target is being sent, it sends
+// no second one and returns ErrTestRunning, so repeated clicks neither flood
+// the target nor overwrite the result with an older one.
 func (e *Engine) SendTest(ctx context.Context, name string) error {
 	var target notify.Notifier
 	for _, n := range e.Notifiers {
 		if n.Name() == name {
 			target = n
+			break
 		}
 	}
 	if target == nil {
 		return fmt.Errorf("send test message: no notification target %q", name)
 	}
+	if !e.startTest(name) {
+		return ErrTestRunning
+	}
+	defer e.endTest(name)
 
 	now := e.Now()
 	err := target.Send(ctx, e.TestNotification(now))
@@ -70,6 +82,28 @@ func (e *Engine) SendTest(ctx context.Context, name string) error {
 	}
 	e.Logger.Info("test message sent", "target", target.Description())
 	return nil
+}
+
+// startTest marks a test to the target as running. It returns false if one is
+// running already.
+func (e *Engine) startTest(target string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.testing[target] {
+		return false
+	}
+	if e.testing == nil {
+		e.testing = map[string]bool{}
+	}
+	e.testing[target] = true
+	return true
+}
+
+// endTest marks the test to the target as done.
+func (e *Engine) endTest(target string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	delete(e.testing, target)
 }
 
 // setTestResult remembers the last test of a target: sendErr if it was not

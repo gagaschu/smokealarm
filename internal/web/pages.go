@@ -144,6 +144,7 @@ type targetView struct {
 	LastTestAt            string // empty if no test since the start
 	LastTestError         string
 	LastTestTemplateError string
+	TestRunning           bool
 }
 
 type checkView struct {
@@ -523,6 +524,7 @@ func targetViews(targets []engine.TargetStatus, mutes map[string]store.TargetMut
 			LastTestAt:            formatOptionalTime(t.LastTestAt, loc),
 			LastTestError:         t.LastTestError,
 			LastTestTemplateError: t.LastTestTemplateError,
+			TestRunning:           t.TestRunning,
 		}
 		if m, off := mutes[t.Name]; off {
 			view.MutedSince = m.MutedAt.In(loc).Format(timeFormat)

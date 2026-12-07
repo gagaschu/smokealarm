@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -102,7 +103,8 @@ const testTimeout = 25 * time.Second
 // testTarget sends a test message to one target at once, also to a target
 // that is switched off, so it can be checked before it is switched on again.
 // The result is shown on the status page, so a failure is not an error of
-// this request: it redirects there in every case.
+// this request: it redirects there in every case, also when a test to the
+// target is still running and nothing new was sent.
 func (s *Server) testTarget(w http.ResponseWriter, r *http.Request) {
 	target, ok := s.findTarget(r.PathValue("name"))
 	if !ok || s.SendTest == nil {
@@ -111,7 +113,10 @@ func (s *Server) testTarget(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), testTimeout)
 	defer cancel()
-	if err := s.SendTest(ctx, target.Name); err != nil {
+	switch err := s.SendTest(ctx, target.Name); {
+	case errors.Is(err, engine.ErrTestRunning):
+		// Not sent again; the status page shows the test that is running.
+	case err != nil:
 		// The engine logs no failure, because it returns it.
 		s.Logger.Warn("test message failed", "target", target.Description, "error", err)
 	}
