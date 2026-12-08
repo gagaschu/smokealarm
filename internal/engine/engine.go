@@ -76,10 +76,13 @@ type Engine struct {
 	Now    func() time.Time
 	Logger *slog.Logger
 
-	mu         sync.Mutex // protects status, runSkipped and targets, which the web server reads
+	mu         sync.Mutex // protects status, runSkipped, targets and testing, which the web server reads
 	status     Status
 	runSkipped map[string]string       // checks that could not run in the last run
 	targets    map[string]TargetStatus // by Notifier.Name
+	// testing are the targets a test message is being sent to right now, by
+	// Notifier.Name. SendTest sends one test per target at a time.
+	testing map[string]bool
 
 	// previousSkipped is what was skipped in the last run, to log only when
 	// that changes. Only RunOnce touches it.

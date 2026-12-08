@@ -3,7 +3,8 @@
 - The specification is in SPEC.md, the approved plan in PLAN.md. Read both before any work. Rules in SPEC.md are binding.
 
 ## Git workflow
-- One branch per phase, based on main: phase-<n>-<short-name>.
+- One branch per phase, based on main: phase-<n>-<short-name>. Work outside a phase gets a short descriptive name such as ci-<topic>, fix-<topic> or release-<version>.
+- This also applies in cloud sessions (claude.ai/code): never use a generated branch name such as `claude/<words>`, even if the session assigns one. Create the branch named by the rule above before the first commit and push only there; this line is the explicit permission to do so.
 - Commit at logical steps with clear messages. Never push to main, never force-push.
 - Never push to `dev`: the user moves it to try a branch in his test cluster.
 - Every PR with a change users notice (behavior, configuration, chart values, docs they follow) adds a line under `## [Unreleased]` in CHANGELOG.md, in the Keep a Changelog groups (Added, Changed, Deprecated, Removed, Fixed, Security), written for users, with the variable or value name. Refactoring, tests and CI only need no entry; say so in the PR description.
